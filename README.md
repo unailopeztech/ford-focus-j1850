@@ -39,10 +39,10 @@ Header byte 0 = priority/type, byte 1 = functional target, byte 2 = source addre
 
 | Frame | Bytes | Signal | Formula | Status | Evidence |
 |---|---|---|---|---|---|
-| `81 1B 10` | b1-b2 | Engine speed | `(b1*256 + b2) / 4` rpm | ✅ Confirmed | Matches PID 0C within ±15 rpm at idle (~700) and ~2260 rpm |
-| `81 1B 10` | b5 | Relative throttle | `PID11_raw − closed_position` | 🟡 Likely | 2 points: (48→0), (67→19) |
+| `81 1B 10` | b1-b2 | Engine speed | `(b1*256 + b2) / 4` rpm | ✅ Confirmed | 280 steady samples vs PID 0C, 700–2500 rpm: mean error −1 rpm, σ 10 rpm (0.7 %) |
+| `81 1B 10` | b5 | Relative throttle | `PID11_raw − 48` (closed position) | ✅ Confirmed | Exact match at 4 steady points: 0, 15, 42, 44 |
 | `81 1B 10` | b3-b4 | Engine speed rate (signed) | int16, scale TBD | 🟡 Hypothesis | Zero-centred, + on rpm rise, − on rpm fall |
-| `81 49 10` | b1 | Engine temperature | `b1 − 40` °C | ❓ Open | Differs from PID 05 when hot (92 vs 100 °C); CHT-based engine |
+| `81 49 10` | b1 | Engine temperature (not PID 05) | `b1 − 40` °C (assumed) | ❓ Open | Cold start: ~25 °C below PID 05 for 4 min, then converges to 2–6 °C. Monotonic but non-linear vs PID 05; starts at −4 °C |
 | `A1 83 60` | b2 | Unknown (fuel level?) | — | ⚪ Speculative | Small variation, independent of rpm |
 
 ## Plots
@@ -51,6 +51,7 @@ Header byte 0 = priority/type, byte 1 = functional target, byte 2 = source addre
 ![Engine speed](docs/img/rpm.png)
 ![Throttle](docs/img/throttle.png)
 ![RPM rate](docs/img/rpm_rate_signed.png)
+![Cold-start validation](docs/img/validation_cold_start.png)
 
 ## Limitations
 
@@ -60,8 +61,7 @@ Header byte 0 = priority/type, byte 1 = functional target, byte 2 = source addre
 
 ## Next steps
 
-- Third throttle point to confirm b5 scaling.
-- Cold-start validation run to characterise the temperature mismatch.
+- Key-on / engine-off reading after an overnight soak (both temperatures vs intake air PID 0F) to pin down the bus temperature offset.
 - Body events (lights, brake, doors) to decode module 0x60 and the constant frames.
 - Logic analyser on pins 2/10 for true timing and J1850 PWM bit-level analysis.
 
